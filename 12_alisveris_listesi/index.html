@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alışveriş Listesi</title>
+<style>
+  :root{--g:#10b981}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,sans-serif;max-width:600px;margin:0 auto;padding:1.2rem;background:#f0fdf4;color:#064e3b}
+  h1{text-align:center}
+  .add{display:flex;gap:.4rem;flex-wrap:wrap}
+  input,select{padding:.6rem;border:1px solid #a7f3d0;border-radius:8px;font:inherit}
+  #name{flex:1;min-width:140px}
+  button{background:var(--g);color:#fff;border:0;padding:.6rem 1rem;border-radius:8px;cursor:pointer}
+  .cat{margin-top:1.2rem}
+  .cat h3{margin:.3rem 0;border-bottom:2px solid #a7f3d0;padding-bottom:.2rem}
+  li{display:flex;align-items:center;gap:.6rem;background:#fff;padding:.6rem;border-radius:8px;margin:.3rem 0;list-style:none}
+  li.done span{text-decoration:line-through;color:#9ca3af}
+  li span{flex:1}
+  ul{padding:0}
+  .del{background:#ef4444;padding:.25rem .55rem;font-size:.8rem}
+  .share{display:flex;gap:.4rem;margin-top:1rem}
+  .share input{flex:1}
+  .stat{text-align:center;color:#059669;margin-top:.6rem}
+</style>
+</head>
+<body>
+<h1>🛍 Alışveriş Listesi</h1>
+<div class="add">
+  <input id="name" type="text" placeholder="Ürün..." autofocus>
+  <select id="cat">
+    <option>Market</option><option>Manav</option><option>Kasap</option>
+    <option>Temizlik</option><option>Diğer</option>
+  </select>
+  <button onclick="add()">Ekle</button>
+</div>
+<div id="lists"></div>
+<p class="stat" id="stat"></p>
+<div class="share">
+  <input id="link" readonly placeholder="Paylaşım bağlantısı için 'Paylaş' tıkla">
+  <button onclick="share()">🔗 Paylaş</button>
+</div>
+
+<script>
+let items = [];
+function load(){
+  const hash = location.hash.slice(1);
+  if(hash){ try{ items = JSON.parse(decodeURIComponent(escape(atob(hash)))); }catch(e){} }
+  else { items = JSON.parse(localStorage.getItem('shop')||'[]'); }
+}
+function save(){ localStorage.setItem('shop', JSON.stringify(items)); }
+function add(){
+  const n=document.getElementById('name'); const t=n.value.trim(); if(!t)return;
+  items.push({id:Date.now(),text:t,cat:document.getElementById('cat').value,done:false});
+  n.value=''; save(); render();
+}
+function toggle(id){const i=items.find(x=>x.id===id);i.done=!i.done;save();render();}
+function del(id){items=items.filter(x=>x.id!==id);save();render();}
+function render(){
+  const wrap=document.getElementById('lists'); wrap.innerHTML='';
+  const cats=[...new Set(items.map(i=>i.cat))];
+  cats.forEach(c=>{
+    const div=document.createElement('div'); div.className='cat';
+    div.innerHTML=`<h3>${c}</h3>`;
+    const ul=document.createElement('ul');
+    items.filter(i=>i.cat===c).forEach(i=>{
+      const li=document.createElement('li'); li.className=i.done?'done':'';
+      li.innerHTML=`<input type=checkbox ${i.done?'checked':''} onchange="toggle(${i.id})">
+        <span>${i.text.replace(/</g,'&lt;')}</span>
+        <button class=del onclick="del(${i.id})">Sil</button>`;
+      ul.appendChild(li);
+    });
+    div.appendChild(ul); wrap.appendChild(div);
+  });
+  const left=items.filter(i=>!i.done).length;
+  document.getElementById('stat').textContent=`${left} alınacak · ${items.length} toplam`;
+}
+function share(){
+  const code=btoa(unescape(encodeURIComponent(JSON.stringify(items))));
+  const url=location.origin+location.pathname+'#'+code;
+  const inp=document.getElementById('link'); inp.value=url; inp.select();
+  navigator.clipboard && navigator.clipboard.writeText(url);
+}
+document.getElementById('name').addEventListener('keydown',e=>{if(e.key==='Enter')add();});
+load(); render();
+</script>
+</body>
+</html>
